@@ -1,16 +1,32 @@
 document.addEventListener("DOMContentLoaded", () => {
     initWindowManager();
     initBrowser();
-    initKnobs();
+    initUIControls();
     initAudioEngine();
+    initPianoRoll();
 });
 
 let highestZIndex = 100;
 
-// --- 1. ОКОННЫЙ МЕНЕДЖЕР ---
+// --- 1. ОКОННЫЙ МЕНЕДЖЕР И FULLSCREEN ---
 function initWindowManager() {
+    // Fullscreen кнопка
+    const fsBtn = document.getElementById('btn-fullscreen');
+    fsBtn.addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(err => {
+                console.log(`Error attempting to enable fullscreen: ${err.message}`);
+            });
+            fsBtn.style.color = "#90cc66";
+        } else {
+            document.exitFullscreen();
+            fsBtn.style.color = "";
+        }
+    });
+
+    // Окна
     const windows = document.querySelectorAll('.fl-window');
-    const toggles = document.querySelectorAll('.win-toggle');
+    const toggles = document.querySelectorAll('.win-toggle:not(#btn-fullscreen)');
 
     toggles.forEach(toggle => {
         toggle.addEventListener('click', () => {
@@ -40,7 +56,6 @@ function initWindowManager() {
     windows.forEach(win => {
         const titlebar = win.querySelector('.window-titlebar');
         const closeBtn = win.querySelector('.close-btn');
-        
         win.addEventListener('mousedown', () => bringToFront(win));
 
         if (closeBtn) {
@@ -53,7 +68,6 @@ function initWindowManager() {
         }
 
         let isDragging = false, startX, startY, initialLeft, initialTop;
-
         titlebar.addEventListener('mousedown', (e) => {
             if(e.target === closeBtn) return;
             isDragging = true;
@@ -62,27 +76,18 @@ function initWindowManager() {
             const style = window.getComputedStyle(win);
             initialLeft = parseInt(style.left, 10) || 0;
             initialTop = parseInt(style.top, 10) || 0;
-            document.body.style.cursor = 'default';
         });
-
         document.addEventListener('mousemove', (e) => {
             if (!isDragging) return;
             win.style.left = `${initialLeft + (e.clientX - startX)}px`;
             win.style.top = `${initialTop + (e.clientY - startY)}px`;
         });
-
-        document.addEventListener('mouseup', () => {
-            isDragging = false;
-        });
+        document.addEventListener('mouseup', () => isDragging = false);
     });
 }
+function bringToFront(winEl) { highestZIndex++; winEl.style.zIndex = highestZIndex; }
 
-function bringToFront(winEl) {
-    highestZIndex++;
-    winEl.style.zIndex = highestZIndex;
-}
-
-// --- 2. ИНТЕРФЕЙС БРАУЗЕРА ---
+// --- 2. ИНТЕРФЕЙС И ЭЛЕМЕНТЫ УПРАВЛЕНИЯ ---
 function initBrowser() {
     const folders = document.querySelectorAll('.folder');
     folders.forEach(folder => {
@@ -93,40 +98,121 @@ function initBrowser() {
     });
 }
 
-// --- 3. ЛОГИКА РУЧЕК (KNOBS) ---
-function initKnobs() {
+function initUIControls() {
+    // Выпадающие меню (Dropdowns)
+    const menuItems = document.querySelectorAll('.menu-item');
+    menuItems.forEach(item => {
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            // Закрываем другие
+            menuItems.forEach(i => { if(i !== item) i.classList.remove('active'); });
+            item.classList.toggle('active');
+        });
+    });
+    document.addEventListener('click', () => {
+        menuItems.forEach(i => i.classList.remove('active'));
+    });
+
+    // Управление темпом (BPM Drag)
+    const tempoDisplay = document.getElementById('tempo-drag');
+    const bpmValSpan = document.getElementById('bpm-val');
+    let isDraggingBpm = false, startY = 0;
+
+    tempoDisplay.addEventListener('mousedown', (e) => {
+        isDraggingBpm = true; startY = e.clientY; document.body.style.cursor = 'ns-resize';
+    });
+    document.addEventListener('mousemove', (e) => {
+        if (!isDraggingBpm) return;
+        const delta = startY - e.clientY;
+        startY = e.clientY;
+        if(delta !== 0) {
+            bpm += delta > 0 ? 1 : -1;
+            if(bpm < 40) bpm = 40; if(bpm > 300) bpm = 300;
+            bpmValSpan.innerText = bpm;
+        }
+    });
+    document.addEventListener('mouseup', () => {
+        isDraggingBpm = false; document.body.style.cursor = 'default';
+    });
+
+    // Ручки громкости и панорамы (Volume/Pan Knobs)
     const knobs = document.querySelectorAll('.knob-dummy');
     knobs.forEach(knob => {
-        let isDragging = false;
+        // Устанавливаем начальный поворот (Vol = 80%, Pan = 0)
+        let type = knob.getAttribute('data-type');
+        let initialAngle = type === 'vol' ? (0.8 * 270) - 135 : 0;
+        knob.style.transform = `rotate(${initialAngle}deg)`;
+
+        let isDraggingKnob = false;
         let startY = 0;
-        let currentAngle = 0; // От -135 до +135
+        let currentAngle = initialAngle;
 
         knob.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            startY = e.clientY;
-            document.body.style.cursor = 'ns-resize';
+            isDraggingKnob = true; startY = e.clientY; document.body.style.cursor = 'ns-resize';
         });
 
         document.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            const deltaY = startY - e.clientY;
+            if (!isDraggingKnob) return;
+            currentAngle += (startY - e.clientY) * 2; 
             startY = e.clientY;
-            
-            currentAngle += deltaY * 2; 
             if (currentAngle < -135) currentAngle = -135;
             if (currentAngle > 135) currentAngle = 135;
-
+            
             knob.style.transform = `rotate(${currentAngle}deg)`;
+            
+            // Математика преобразования угла в значения для Audio Engine
+            if (type === 'vol') {
+                let volVal = (currentAngle + 135) / 270; // 0.0 to 1.0
+                knob.setAttribute('data-val', volVal);
+            } else if (type === 'pan') {
+                let panVal = currentAngle / 135; // -1.0 to 1.0
+                knob.setAttribute('data-val', panVal);
+            }
         });
 
         document.addEventListener('mouseup', () => {
-            isDragging = false;
-            document.body.style.cursor = 'default';
+            isDraggingKnob = false; document.body.style.cursor = 'default';
         });
     });
 }
 
-// --- 4. ЗВУКОВОЙ ДВИЖОК ---
+// --- 3. PIANO ROLL (ИНТЕРФЕЙС И РИСОВАНИЕ НОТ) ---
+function initPianoRoll() {
+    const grid = document.getElementById('pr-grid');
+    if(!grid) return;
+    
+    // Рисование нот кликом по сетке
+    grid.addEventListener('mousedown', (e) => {
+        if(e.target !== grid) return; // Если кликнули по самой ноте, не создаем новую
+        
+        const rect = grid.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        
+        // Привязка к сетке (Snap to grid): ширина шага 20px, высота ноты 16px
+        const snappedX = Math.floor(x / 20) * 20;
+        const snappedY = Math.floor(y / 16) * 16;
+        
+        const note = document.createElement('div');
+        note.className = 'pr-note';
+        note.style.left = `${snappedX}px`;
+        note.style.top = `${snappedY}px`;
+        note.style.width = '40px'; // Длина по умолчанию
+        
+        // Удаление ноты правым кликом
+        note.addEventListener('contextmenu', (evt) => {
+            evt.preventDefault();
+            note.remove();
+        });
+        
+        grid.appendChild(note);
+    });
+    
+    // Блокируем контекстное меню браузера в сетке, чтобы удобно удалять ноты
+    grid.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// --- 4. ЗВУКОВОЙ ДВИЖОК И РОУТИНГ ---
 let audioCtx;
 let isPlaying = false;
 let current16thNote;
@@ -134,14 +220,12 @@ let nextNoteTime;
 let lookahead = 25.0; 
 let scheduleAheadTime = 0.1; 
 let timerID;
-let bpm = 130;
+let bpm = 130; // Связано с UI
 
 function initAudioEngine() {
     const steps = document.querySelectorAll('.step');
     steps.forEach(step => {
-        step.addEventListener('mousedown', function() {
-            this.classList.toggle('active');
-        });
+        step.addEventListener('mousedown', function() { this.classList.toggle('active'); });
     });
 
     const mutes = document.querySelectorAll('.chan-mute');
@@ -159,32 +243,24 @@ function initAudioEngine() {
     btnPlay.addEventListener('click', () => {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') audioCtx.resume();
-        
         if (!isPlaying) {
-            isPlaying = true;
-            current16thNote = 0;
-            nextNoteTime = audioCtx.currentTime + 0.05;
+            isPlaying = true; current16thNote = 0; nextNoteTime = audioCtx.currentTime + 0.05;
             btnPlay.style.background = '#454d56'; 
             scheduler();
         }
     });
 
     btnStop.addEventListener('click', () => {
-        isPlaying = false;
-        window.clearTimeout(timerID);
-        btnPlay.style.background = '';
-        current16thNote = 0;
+        isPlaying = false; window.clearTimeout(timerID); btnPlay.style.background = ''; current16thNote = 0;
         document.querySelectorAll('.step.playing').forEach(el => el.classList.remove('playing'));
     });
 }
 
 function nextNote() {
-    const secondsPerBeat = 60.0 / bpm;
+    const secondsPerBeat = 60.0 / bpm; // Используем глобальный BPM
     nextNoteTime += 0.25 * secondsPerBeat;
     current16thNote++;
-    if (current16thNote === 16) {
-        current16thNote = 0;
-    }
+    if (current16thNote === 16) current16thNote = 0;
 }
 
 function scheduleNote(beatNumber, time) {
@@ -192,17 +268,15 @@ function scheduleNote(beatNumber, time) {
         document.querySelectorAll('.step.playing').forEach(el => el.classList.remove('playing'));
         const rows = document.querySelectorAll('.channel-row');
         rows.forEach(row => {
-            const stepsInRow = row.querySelectorAll('.step');
-            if(stepsInRow[beatNumber]) {
-                stepsInRow[beatNumber].classList.add('playing');
-            }
+            const steps = row.querySelectorAll('.step');
+            if(steps[beatNumber]) steps[beatNumber].classList.add('playing');
         });
     });
 
     const rows = document.querySelectorAll('.channel-row');
-    if (isStepActive(rows[0], beatNumber) && isChannelUnmuted(rows[0])) playKick(time);
-    if (isStepActive(rows[1], beatNumber) && isChannelUnmuted(rows[1])) playClap(time);
-    if (isStepActive(rows[2], beatNumber) && isChannelUnmuted(rows[2])) playHiHat(time);
+    if (isStepActive(rows[0], beatNumber) && isChannelUnmuted(rows[0])) playKick(time, getChannelSettings(rows[0]));
+    if (isStepActive(rows[1], beatNumber) && isChannelUnmuted(rows[1])) playClap(time, getChannelSettings(rows[1]));
+    if (isStepActive(rows[2], beatNumber) && isChannelUnmuted(rows[2])) playHiHat(time, getChannelSettings(rows[2]));
 }
 
 function scheduler() {
@@ -213,65 +287,88 @@ function scheduler() {
     timerID = window.setTimeout(scheduler, lookahead);
 }
 
+// --- ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ И РОУТИНГ ---
 function isStepActive(row, stepIndex) {
     if(!row) return false;
     const step = row.querySelectorAll('.step')[stepIndex];
     return step && step.classList.contains('active');
 }
-
 function isChannelUnmuted(row) {
     if(!row) return false;
     const muteBtn = row.querySelector('.chan-mute');
     return muteBtn && muteBtn.classList.contains('active');
 }
-
-function playKick(time) {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.frequency.setValueAtTime(150, time);
-    osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
-    gain.gain.setValueAtTime(1, time);
-    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
-    osc.start(time);
-    osc.stop(time + 0.5);
+function getChannelSettings(row) {
+    // Читаем значения громкости и панорамы прямо из UI ручек
+    let vol = parseFloat(row.querySelector('.chan-vol').getAttribute('data-val'));
+    let pan = parseFloat(row.querySelector('.chan-pan').getAttribute('data-val'));
+    return { vol, pan };
 }
 
-function playClap(time) {
+// --- СИНТЕЗАТОРЫ (С ПОДДЕРЖКОЙ ГРОМКОСТИ И ПАНОРАМЫ) ---
+function playKick(time, settings) {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : audioCtx.createPanner();
+    
+    if(panner.pan) panner.pan.value = settings.pan;
+    
+    osc.connect(gain);
+    gain.connect(panner);
+    panner.connect(audioCtx.destination);
+    
+    osc.frequency.setValueAtTime(150, time);
+    osc.frequency.exponentialRampToValueAtTime(0.01, time + 0.5);
+    
+    // Учитываем ручку громкости
+    gain.gain.setValueAtTime(settings.vol, time);
+    gain.gain.exponentialRampToValueAtTime(0.01, time + 0.5);
+    
+    osc.start(time); osc.stop(time + 0.5);
+}
+
+function playClap(time, settings) {
     const bufferSize = audioCtx.sampleRate * 0.2; 
     const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
+    
     const filter = audioCtx.createBiquadFilter();
-    filter.type = 'bandpass';
-    filter.frequency.value = 1200;
+    filter.type = 'bandpass'; filter.frequency.value = 1200;
+    
     const gain = audioCtx.createGain();
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(audioCtx.destination);
-    gain.gain.setValueAtTime(1, time);
+    const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : audioCtx.createPanner();
+    if(panner.pan) panner.pan.value = settings.pan;
+
+    noise.connect(filter); filter.connect(gain); gain.connect(panner); panner.connect(audioCtx.destination);
+    
+    gain.gain.setValueAtTime(settings.vol, time);
     gain.gain.exponentialRampToValueAtTime(0.01, time + 0.2);
     noise.start(time);
 }
 
-function playHiHat(time) {
+function playHiHat(time, settings) {
     const bufferSize = audioCtx.sampleRate * 0.1;
     const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    
     const noise = audioCtx.createBufferSource();
     noise.buffer = buffer;
+    
     const filter = audioCtx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.value = 7000;
+    filter.type = 'highpass'; filter.frequency.value = 7000;
+    
     const gain = audioCtx.createGain();
-    noise.connect(filter);
-    filter.connect(gain);
-    gain.connect(audioCtx.destination);
-    gain.gain.setValueAtTime(0.5, time);
+    const panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : audioCtx.createPanner();
+    if(panner.pan) panner.pan.value = settings.pan;
+
+    noise.connect(filter); filter.connect(gain); gain.connect(panner); panner.connect(audioCtx.destination);
+    
+    gain.gain.setValueAtTime(settings.vol * 0.5, time); // Хэт тише по умолчанию
     gain.gain.exponentialRampToValueAtTime(0.01, time + 0.05);
     noise.start(time);
 }
