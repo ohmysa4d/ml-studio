@@ -1,247 +1,107 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ML STUDIO</title>
-<style>
-*{box-sizing:border-box}
-:root{
---bg:#202020;--panel:#292929;--panel2:#333;
---line:#171717;--text:#ddd;--muted:#999;
---orange:#f39a35;--green:#80b94b;
-}
-body{margin:0;background:var(--bg);color:var(--text);
-font:12px Arial,sans-serif;overflow:hidden}
-button{background:#383838;color:#ddd;border:1px solid #181818;
-padding:5px 9px;cursor:pointer;font-size:12px}
-button:hover{background:#505050}
-button.active{background:#bd742e;color:white}
-.top{height:34px;background:#171717;display:flex;
-align-items:center;gap:15px;padding:0 12px}
-.logo{font-size:17px;font-weight:bold;color:#f49a39}
-.menu{display:flex;gap:13px}
-.menu span{cursor:pointer}
-.menu span:hover{color:var(--orange)}
-.transport{height:55px;background:#303030;border-bottom:2px solid #151515;
-display:flex;align-items:center;gap:8px;padding:7px}
-.transport button{height:31px;min-width:34px}
-.time{font:20px monospace;color:#e6a14e;margin:0 15px}
-.value{background:#1b1b1b;padding:7px 12px;border:1px solid #111}
-.workspace{display:grid;grid-template-columns:220px 1fr;height:calc(100vh - 89px)}
-.browser{background:#252525;border-right:2px solid #111;overflow:auto}
-.panel-title{background:#383838;padding:8px;font-weight:bold;
-border-bottom:1px solid #171717}
-.folder{padding:7px 12px;border-bottom:1px solid #303030;cursor:pointer}
-.folder:hover{background:#414141}
-.folder:before{content:"▸ ";color:#aaa}
-.content{min-width:0;display:grid;grid-template-rows:35px 1fr 1fr 175px}
-.tabs{display:flex;align-items:stretch;background:#292929;
-border-bottom:2px solid #111}
-.tab{padding:9px 16px;cursor:pointer;border-right:1px solid #171717}
-.tab.active{background:#454545;border-top:2px solid var(--orange)}
-.area{min-height:0;overflow:auto;background:#292929;border-bottom:2px solid #111}
-.area-title{height:27px;background:#393939;padding:7px 10px;
-font-weight:bold;display:flex;justify-content:space-between}
-.rack{padding:10px}
-.channel{height:37px;display:grid;grid-template-columns:130px 1fr;
-gap:8px;align-items:center;border-bottom:1px solid #414141}
-.channel-name{background:#373737;padding:8px}
-.steps{display:grid;grid-template-columns:repeat(16,minmax(12px,1fr));gap:3px}
-.step{height:23px;background:#444;border:1px solid #202020;cursor:pointer}
-.step:nth-child(4n+1){border-left:2px solid #777}
-.step.on{background:#d38a35}
-.playlist{padding:9px;min-width:600px}
-.timeline{display:grid;grid-template-columns:repeat(16,1fr);height:24px}
-.timeline div{border-left:1px solid #555;padding:4px;color:#aaa}
-.track{height:37px;border-top:1px solid #414141;
-display:grid;grid-template-columns:repeat(16,1fr)}
-.clip{margin:3px;background:#607e40;border-radius:2px;
-border:1px solid #9cbd6d;cursor:pointer}
-.clip.audio{background:#477a91;border-color:#76b3cc}
-.bottom{display:grid;grid-template-columns:1fr 1fr;min-height:0}
-.mixer{padding:10px;display:flex;gap:7px;overflow:auto}
-.strip{min-width:48px;background:#383838;text-align:center;padding:7px 3px}
-.meter{height:85px;width:9px;background:#171717;margin:8px auto;
-position:relative}
-.meter:after{content:"";position:absolute;bottom:0;left:0;width:100%;
-height:40%;background:var(--green)}
-.knob{margin:10px auto;width:22px;height:22px;border-radius:50%;
-background:radial-gradient(circle,#777,#222);border:2px solid #555}
-.piano{overflow:auto;padding:5px}
-.keyrow{display:flex;height:24px;border-bottom:1px solid #444}
-.key{width:65px;flex-shrink:0;background:#ddd;color:#222;
-padding:5px;border-right:1px solid #777}
-.gridnotes{flex:1;position:relative;
-background-image:linear-gradient(to right,#444 1px,transparent 1px),
-linear-gradient(to bottom,#444 1px,transparent 1px);
-background-size:35px 24px;min-width:500px}
-.note{position:absolute;height:17px;background:#83b64a;
-border:1px solid #b1db75;border-radius:2px;cursor:pointer}
-.status{position:fixed;bottom:0;left:0;right:0;height:20px;
-background:#191919;color:#999;padding:3px 8px;font-size:10px}
-@media(max-width:700px){
-.workspace{grid-template-columns:145px 1fr}
-.content{grid-template-rows:35px 1fr 1fr 130px}
-.browser{font-size:10px}
-.channel{grid-template-columns:80px 1fr}
-.menu{gap:6px}
-}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ML STUDIO</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-<div class="logo">ML STUDIO</div>
-<nav class="menu">
-<span>File</span><span>Edit</span><span>Add</span>
-<span>Patterns</span><span>View</span><span>Options</span><span>Tools</span><span>Help</span>
-</nav>
-</header>
-<section class="transport">
-<button id="play">▶</button>
-<button id="stop">■</button>
-<button id="record">●</button>
-<div class="time" id="clock">001:01:000</div>
-<div class="value">BPM <input id="bpm" type="number" value="140" min="20" max="999" style="width:42px;background:#171717;color:white;border:0"></div>
-<div class="value">PATTERN 1</div>
-<button id="addPattern">＋ Pattern</button>
-</section>
-<div class="workspace">
-<aside class="browser">
-<div class="panel-title">Browser - All</div>
-<div class="folder">Plugin database</div>
-<div class="folder">Packs</div>
-<div class="folder">Projects</div>
-<div class="folder">Current project</div>
-<div class="folder">Automation</div>
-<div class="folder">Backup</div>
-<div class="folder">Channel presets</div>
-<div class="folder">Effects</div>
-<div class="folder">Generators</div>
-<div class="folder">Instruments</div>
-<div class="folder">Misc</div>
-<div class="folder">Recorded</div>
-<div class="folder">Rendered</div>
-<div class="folder">Scores</div>
-<div class="folder">Sliced audio</div>
-<div class="folder">Speech</div>
-<div class="folder">User</div>
-<div class="folder">Drums</div>
-<div class="folder">Synths</div>
-</aside>
-<main class="content">
-<div class="tabs">
-<div class="tab active" data-area="playlist">Playlist</div>
-<div class="tab" data-area="rack">Channel Rack</div>
-<div class="tab" data-area="piano">Piano Roll</div>
-<div class="tab" data-area="mixer">Mixer</div>
-</div>
-<section class="area">
-<div class="area-title"><span>Channel Rack</span><span>Step Sequencer</span></div>
-<div class="rack" id="rack">
-<div class="channel"><div class="channel-name">Kick</div><div class="steps"></div></div>
-<div class="channel"><div class="channel-name">Clap</div><div class="steps"></div></div>
-<div class="channel"><div class="channel-name">Hat</div><div class="steps"></div></div>
-<div class="channel"><div class="channel-name">Snare</div><div class="steps"></div></div>
-</div>
-</section>
-<section class="area">
-<div class="area-title"><span>Playlist - Arrangement</span><span>Pattern 1</span></div>
-<div class="playlist">
-<div class="timeline" id="timeline"></div>
-<div id="tracks"></div>
-</div>
-</section>
-<section class="area bottom">
-<div>
-<div class="area-title">Mixer - Insert 1</div>
-<div class="mixer" id="mixer"></div>
-</div>
-<div>
-<div class="area-title">Piano Roll - Pattern 1</div>
-<div class="piano" id="piano"></div>
-</div>
-</section>
-</main>
-</div>
-<div class="status" id="status">Ready | ML STUDIO | 140 BPM</div>
-<script>
-const $=s=>document.querySelector(s);
-const status=t=>$("#status").textContent=t;
-document.querySelectorAll(".steps").forEach((row,i)=>{
- for(let n=0;n<16;n++){
-  const b=document.createElement("div");
-  b.className="step";
-  if((i===0&&n%4===0)||(i===1&&n===4)||(i===3&&n===12))b.classList.add("on");
-  b.onclick=()=>b.classList.toggle("on");
-  row.appendChild(b);
- }
-});
-for(let n=1;n<=16;n++){
- const d=document.createElement("div");d.textContent=n;
- $("#timeline").appendChild(d);
-}
-for(let n=0;n<8;n++){
- const track=document.createElement("div");track.className="track";
- for(let j=0;j<16;j++){
-  const cell=document.createElement("div");
-  if((n===0&&j===0)||(n===1&&j===4)){
-   const clip=document.createElement("div");clip.className="clip";
-   clip.title="Pattern clip";clip.onclick=()=>{clip.style.opacity=clip.style.opacity==="0.4"?"1":"0.4"};
-   cell.appendChild(clip);
-  }
-  cell.appendChild(document.createElement("span"));
-  track.appendChild(cell);
- }
- $("#tracks").appendChild(track);
-}
-for(let n=0;n<12;n++){
- const s=document.createElement("div");s.className="strip";
- s.innerHTML=`<div>${n===0?"Master":"Insert "+n}</div><div class="meter"></div><div class="knob"></div><div>0.0 dB</div>`;
- $("#mixer").appendChild(s);
-}
-const notes=["C5","B4","A4","G4","F4","E4","D4","C4","B3","A3"];
-notes.forEach((name,i)=>{
- const r=document.createElement("div");r.className="keyrow";
- const k=document.createElement("div");k.className="key";k.textContent=name;
- const g=document.createElement("div");g.className="gridnotes";
- r.append(k,g);$("#piano").appendChild(r);
- g.onclick=e=>{
-  const rect=g.getBoundingClientRect();
-  const x=Math.floor((e.clientX-rect.left)/35)*35;
-  const y=e.clientY-rect.top;
-  const note=document.createElement("div");note.className="note";
-  note.style.left=x+"px";note.style.top=Math.floor(y/24)*24+"px";
-  note.style.width="68px";note.title=name;
-  note.onclick=ev=>{ev.stopPropagation();note.remove()};
-  g.appendChild(note);
-  status("Note added: "+name);
- };
-});
-document.querySelectorAll(".tab").forEach(t=>{
- t.onclick=()=>{
-  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
-  t.classList.add("active");status(t.textContent+" selected");
- };
-});
-let playing=false,tick=0,timer;
-$("#play").onclick=()=>{
- if(playing)return;playing=true;status("Playing");
- timer=setInterval(()=>{
- tick++;$("#clock").textContent=
- String(1+Math.floor(tick/16)).padStart(3,"0")+":"+
- String(1+Math.floor(tick/4)%4).padStart(2,"0")+":"+
- String(tick%4*250).padStart(3,"0");
- },125);
-};
-$("#stop").onclick=()=>{
- playing=false;clearInterval(timer);tick=0;
- $("#clock").textContent="001:01:000";status("Stopped");
-};
-$("#record").onclick=()=>status("Record mode selected");
-$("#addPattern").onclick=()=>status("New pattern requested");
-$("#bpm").onchange=e=>status("Tempo: "+e.target.value+" BPM");
-</script>
+    <div id="ml-app">
+        <!-- Верхняя панель (Toolbar) -->
+        <header id="toolbar">
+            <div class="toolbar-section menu-bar">
+                <span>File</span><span>Edit</span><span>Add</span><span>Patterns</span><span>View</span><span>Options</span><span>Tools</span><span>?</span>
+            </div>
+            
+            <div class="toolbar-section transport">
+                <button class="btn-mode">PAT</button>
+                <button class="btn-mode active">SONG</button>
+                <div class="transport-controls">
+                    <button id="play-btn" class="icon-btn">▶</button>
+                    <button id="stop-btn" class="icon-btn">■</button>
+                    <button id="record-btn" class="icon-btn record">●</button>
+                </div>
+                <div class="lcd-screen bpm-screen">
+                    <span class="lcd-text">130.000</span>
+                </div>
+            </div>
+
+            <div class="toolbar-section window-toggles">
+                <button class="toggle-btn active" data-target="window-playlist">Playlist</button>
+                <button class="toggle-btn active" data-target="window-channel-rack">Channel Rack</button>
+                <button class="toggle-btn active" data-target="window-piano-roll">Piano Roll</button>
+                <button class="toggle-btn active" data-target="window-mixer">Mixer</button>
+            </div>
+        </header>
+
+        <!-- Основная рабочая зона -->
+        <div id="workspace">
+            <!-- Браузер слева -->
+            <aside id="browser">
+                <div class="browser-header">Browser - All</div>
+                <ul class="browser-tree">
+                    <li>📁 Current project</li>
+                    <li>📁 Recent files</li>
+                    <li>📁 Plugins</li>
+                    <li>📁 Packs</li>
+                    <li>📁 Projects</li>
+                </ul>
+            </aside>
+
+            <!-- Рабочий стол для плавающих окон -->
+            <main id="desktop">
+                
+                <!-- Окно Channel Rack -->
+                <div class="fl-window" id="window-channel-rack" style="top: 20px; left: 20px; width: 450px; z-index: 10;">
+                    <div class="window-titlebar">
+                        <span class="title">Channel rack</span>
+                        <div class="window-controls">
+                            <button class="win-btn close-btn">×</button>
+                        </div>
+                    </div>
+                    <div class="window-content">
+                        <!-- Пример канала в Channel Rack -->
+                        <div class="channel-row">
+                            <div class="channel-settings"></div>
+                            <button class="channel-button">Kick</button>
+                            <div class="step-sequencer">
+                                <!-- 16 шагов (4 красных, 4 черных и т.д.) -->
+                                <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
+                                <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
+                                <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
+                                <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
+                            </div>
+                        </div>
+                        <div class="channel-row">
+                            <div class="channel-settings"></div>
+                            <button class="channel-button">Snare</button>
+                            <div class="step-sequencer">
+                                <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
+                                <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
+                                <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
+                                <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Окно Playlist (заглушка для вида) -->
+                <div class="fl-window" id="window-playlist" style="top: 250px; left: 100px; width: 600px; height: 300px; z-index: 5;">
+                    <div class="window-titlebar">
+                        <span class="title">Playlist - Arrangement</span>
+                        <div class="window-controls">
+                            <button class="win-btn close-btn">×</button>
+                        </div>
+                    </div>
+                    <div class="window-content" style="background: #2a3138;">
+                        <!-- Здесь будет сетка плейлиста -->
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+    <script src="script.js"></script>
 </body>
 </html>
