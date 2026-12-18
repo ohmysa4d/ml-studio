@@ -8,65 +8,110 @@
 </head>
 <body>
     <div id="ml-app">
-        <!-- Верхняя панель (Toolbar) -->
+        <!-- ВЕРХНЯЯ ПАНЕЛЬ (TOOLBAR) -->
         <header id="toolbar">
-            <div class="toolbar-section menu-bar">
+            <div class="tb-section menu-bar">
                 <span>File</span><span>Edit</span><span>Add</span><span>Patterns</span><span>View</span><span>Options</span><span>Tools</span><span>?</span>
             </div>
             
-            <div class="toolbar-section transport">
-                <button class="btn-mode">PAT</button>
-                <button class="btn-mode active">SONG</button>
-                <div class="transport-controls">
-                    <button id="play-btn" class="icon-btn">▶</button>
-                    <button id="stop-btn" class="icon-btn">■</button>
-                    <button id="record-btn" class="icon-btn record">●</button>
+            <div class="tb-section transport-panel">
+                <div class="mode-switches">
+                    <div class="mode-btn">PAT</div>
+                    <div class="mode-btn active">SONG</div>
                 </div>
-                <div class="lcd-screen bpm-screen">
-                    <span class="lcd-text">130.000</span>
+                <div class="transport-btns">
+                    <button id="btn-play" class="t-btn play"></button>
+                    <button id="btn-stop" class="t-btn stop"></button>
+                    <button id="btn-record" class="t-btn record"></button>
+                </div>
+                <div class="tempo-display">
+                    <span class="tempo-val">130.000</span>
+                </div>
+                <div class="pattern-selector">
+                    <span class="pat-name">Pattern 1</span>
                 </div>
             </div>
 
-            <div class="toolbar-section window-toggles">
-                <button class="toggle-btn active" data-target="window-playlist">Playlist</button>
-                <button class="toggle-btn active" data-target="window-channel-rack">Channel Rack</button>
-                <button class="toggle-btn active" data-target="window-piano-roll">Piano Roll</button>
-                <button class="toggle-btn active" data-target="window-mixer">Mixer</button>
+            <div class="tb-section hint-panel">
+                <div class="hint-bar">
+                    <span class="hint-text">ML Studio 2025 - Ready</span>
+                </div>
+                <div class="oscilloscope-dummy">
+                    <div class="wave-line"></div>
+                </div>
+            </div>
+
+            <div class="tb-section resource-monitor">
+                <div class="meter-group">
+                    <div class="meter-label">CPU</div>
+                    <div class="meter-bar"><div class="meter-fill" style="width: 15%;"></div></div>
+                </div>
+                <div class="meter-group">
+                    <div class="meter-label">MEM</div>
+                    <div class="meter-bar"><div class="meter-fill" style="width: 30%;"></div></div>
+                </div>
+            </div>
+
+            <div class="tb-section window-toggles">
+                <button class="win-toggle active" data-target="window-playlist" title="Playlist">📄</button>
+                <button class="win-toggle active" data-target="window-piano-roll" title="Piano roll">🎹</button>
+                <button class="win-toggle active" data-target="window-channel-rack" title="Channel rack">📻</button>
+                <button class="win-toggle active" data-target="window-mixer" title="Mixer">🎚️</button>
+                <button class="win-toggle active" data-target="window-browser" title="Browser">📁</button>
             </div>
         </header>
 
-        <!-- Основная рабочая зона -->
+        <!-- РАБОЧАЯ ЗОНА -->
         <div id="workspace">
-            <!-- Браузер слева -->
-            <aside id="browser">
-                <div class="browser-header">Browser - All</div>
-                <ul class="browser-tree">
-                    <li>📁 Current project</li>
-                    <li>📁 Recent files</li>
-                    <li>📁 Plugins</li>
-                    <li>📁 Packs</li>
-                    <li>📁 Projects</li>
-                </ul>
+            <aside id="window-browser" class="browser-panel active">
+                <div class="browser-top">
+                    <div class="browser-tabs">
+                        <span class="b-tab active">All</span><span class="b-tab">Current</span><span class="b-tab">Plugin</span>
+                    </div>
+                </div>
+                <div class="browser-content">
+                    <ul class="tree-root">
+                        <li class="folder open">📂 Current project</li>
+                        <li class="folder">📁 Recent files</li>
+                        <li class="folder">📁 Plugins
+                            <ul class="tree-sub">
+                                <li>📜 Fruity Reeverb 2</li>
+                                <li>📜 Parametric EQ 2</li>
+                            </ul>
+                        </li>
+                        <li class="folder">📁 Packs
+                            <ul class="tree-sub">
+                                <li>🥁 Drums</li>
+                                <li>🎹 Instruments</li>
+                                <li>🔊 Vocals</li>
+                            </ul>
+                        </li>
+                    </ul>
+                </div>
             </aside>
 
-            <!-- Рабочий стол для плавающих окон -->
             <main id="desktop">
                 
-                <!-- Окно Channel Rack -->
-                <div class="fl-window" id="window-channel-rack" style="top: 20px; left: 20px; width: 450px; z-index: 10;">
+                <!-- ОКНО: CHANNEL RACK -->
+                <div class="fl-window" id="window-channel-rack" style="top: 20px; left: 20px; width: 560px; z-index: 10;">
                     <div class="window-titlebar">
-                        <span class="title">Channel rack</span>
-                        <div class="window-controls">
-                            <button class="win-btn close-btn">×</button>
+                        <div class="win-title">Channel rack</div>
+                        <div class="win-controls"><button class="close-btn"></button></div>
+                    </div>
+                    <div class="window-toolbar">
+                        <div class="rack-global-controls">
+                            <div class="knob-mini"></div>
+                            <div class="knob-mini"></div>
+                            <div class="pattern-length">16</div>
                         </div>
                     </div>
-                    <div class="window-content">
-                        <!-- Пример канала в Channel Rack -->
+                    <div class="window-content rack-content">
                         <div class="channel-row">
-                            <div class="channel-settings"></div>
-                            <button class="channel-button">Kick</button>
+                            <div class="chan-mute active"></div>
+                            <div class="chan-pan knob-dummy"></div>
+                            <div class="chan-vol knob-dummy"></div>
+                            <button class="chan-btn"><div class="chan-color" style="background:#5a6b5e;"></div>Kick</button>
                             <div class="step-sequencer">
-                                <!-- 16 шагов (4 красных, 4 черных и т.д.) -->
                                 <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
                                 <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
                                 <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
@@ -74,8 +119,22 @@
                             </div>
                         </div>
                         <div class="channel-row">
-                            <div class="channel-settings"></div>
-                            <button class="channel-button">Snare</button>
+                            <div class="chan-mute active"></div>
+                            <div class="chan-pan knob-dummy"></div>
+                            <div class="chan-vol knob-dummy"></div>
+                            <button class="chan-btn"><div class="chan-color" style="background:#705e5e;"></div>Clap</button>
+                            <div class="step-sequencer">
+                                <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
+                                <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
+                                <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
+                                <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
+                            </div>
+                        </div>
+                        <div class="channel-row">
+                            <div class="chan-mute active"></div>
+                            <div class="chan-pan knob-dummy"></div>
+                            <div class="chan-vol knob-dummy"></div>
+                            <button class="chan-btn"><div class="chan-color" style="background:#5e6870;"></div>Hat</button>
                             <div class="step-sequencer">
                                 <div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div><div class="step color-a"></div>
                                 <div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div><div class="step color-b"></div>
@@ -86,16 +145,64 @@
                     </div>
                 </div>
 
-                <!-- Окно Playlist (заглушка для вида) -->
-                <div class="fl-window" id="window-playlist" style="top: 250px; left: 100px; width: 600px; height: 300px; z-index: 5;">
+                <!-- ОКНО: PLAYLIST -->
+                <div class="fl-window" id="window-playlist" style="top: 200px; left: 100px; width: 700px; height: 350px; z-index: 5;">
                     <div class="window-titlebar">
-                        <span class="title">Playlist - Arrangement</span>
-                        <div class="window-controls">
-                            <button class="win-btn close-btn">×</button>
+                        <div class="win-title">Playlist - Arrangement</div>
+                        <div class="win-controls"><button class="close-btn"></button></div>
+                    </div>
+                    <div class="window-toolbar playlist-tools">
+                        <span>✏️</span><span>🖌️</span><span>✂️</span><span>🔇</span>
+                    </div>
+                    <div class="window-content playlist-layout">
+                        <div class="pl-tracks">
+                            <div class="pl-track"><div class="trk-mute active"></div>Track 1</div>
+                            <div class="pl-track"><div class="trk-mute active"></div>Track 2</div>
+                            <div class="pl-track"><div class="trk-mute active"></div>Track 3</div>
+                        </div>
+                        <div class="pl-grid">
+                            <div class="pl-grid-bg"></div>
+                            <div class="pl-clip" style="left: 0; width: 100px; top: 0;">Pattern 1</div>
+                            <div class="pl-clip" style="left: 100px; width: 100px; top: 31px; background:#705e5e;">Pattern 2</div>
                         </div>
                     </div>
-                    <div class="window-content" style="background: #2a3138;">
-                        <!-- Здесь будет сетка плейлиста -->
+                </div>
+
+                <!-- ОКНО: MIXER -->
+                <div class="fl-window" id="window-mixer" style="top: 400px; left: 400px; width: 600px; height: 350px; z-index: 6;">
+                    <div class="window-titlebar">
+                        <div class="win-title">Mixer - Master</div>
+                        <div class="win-controls"><button class="close-btn"></button></div>
+                    </div>
+                    <div class="window-content mixer-layout">
+                        <div class="mixer-tracks">
+                            <div class="mx-track master">
+                                <div class="mx-pan knob-dummy"></div>
+                                <div class="mx-fader-area">
+                                    <div class="mx-fader-track"><div class="mx-fader-handle"></div></div>
+                                </div>
+                                <div class="mx-label">Master</div>
+                            </div>
+                            <div class="mx-track">
+                                <div class="mx-pan knob-dummy"></div>
+                                <div class="mx-fader-area">
+                                    <div class="mx-fader-track"><div class="mx-fader-handle" style="bottom: 40%;"></div></div>
+                                </div>
+                                <div class="mx-label">Insert 1</div>
+                            </div>
+                             <div class="mx-track">
+                                <div class="mx-pan knob-dummy"></div>
+                                <div class="mx-fader-area">
+                                    <div class="mx-fader-track"><div class="mx-fader-handle" style="bottom: 50%;"></div></div>
+                                </div>
+                                <div class="mx-label">Insert 2</div>
+                            </div>
+                        </div>
+                        <div class="mixer-fx">
+                            <div class="fx-slot">Slot 1</div>
+                            <div class="fx-slot">Slot 2</div>
+                            <div class="fx-slot">Slot 3</div>
+                        </div>
                     </div>
                 </div>
 
